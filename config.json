@@ -1,0 +1,135 @@
+{
+  "icon": "icon.svg",
+  "main": "runtime/index.js",
+  "runtime": {
+    "ui": "runtime/index.js",
+    "backend": "runtime/backend.js"
+  },
+  "uiSlots": {
+    "left_sidebar": "news.panel",
+    "main_workspace": "news.page"
+  },
+  "slotDefaults": {
+    "left_sidebar": {
+      "order": 240
+    }
+  },
+  "keepTabIcon": true,
+  "settingsView": "news.settings",
+  "settingsSchema": {
+    "fields": [
+      {
+        "key": "feeds",
+        "label": "Feeds",
+        "labelKey": "settings.feeds.title",
+        "type": "custom",
+        "settingsVisible": false,
+        "default": null,
+        "description": "The feeds of the News sidebar and page, in their order; empty until the default feeds are first changed.",
+        "descriptionKey": "settings.feeds.description",
+        "schema": {
+          "type": "union",
+          "anyOf": [
+            {
+              "type": "null"
+            },
+            {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "maxLength": 64
+                  },
+                  "name": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "url": {
+                    "type": "string",
+                    "maxLength": 2048
+                  },
+                  "group": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "parser": {
+                    "type": "string",
+                    "maxLength": 8000
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "url",
+                  "group",
+                  "enabled",
+                  "parser"
+                ],
+                "additionalProperties": false
+              }
+            }
+          ]
+        }
+      },
+      {
+        "key": "showSummaries",
+        "label": "Show summaries in the sidebar",
+        "labelKey": "settings.summaries.title",
+        "type": "custom",
+        "settingsVisible": false,
+        "default": false,
+        "description": "Show each article's first lines under its title in the sidebar.",
+        "descriptionKey": "settings.summaries.description",
+        "schema": {
+          "type": "boolean"
+        }
+      },
+      {
+        "key": "refreshMinutes",
+        "label": "Refresh every",
+        "labelKey": "settings.refresh.title",
+        "type": "custom",
+        "settingsVisible": false,
+        "default": 15,
+        "description": "Minutes between automatic refreshes while News is open.",
+        "descriptionKey": "settings.refresh.description",
+        "schema": {
+          "type": "number",
+          "minimum": 5,
+          "maximum": 1440
+        }
+      },
+      {
+        "key": "feedsFolded",
+        "label": "Feeds folded",
+        "labelKey": "settings.folded.title",
+        "type": "custom",
+        "settingsVisible": false,
+        "default": false,
+        "description": "Whether the sidebar's Feeds section is folded.",
+        "descriptionKey": "settings.folded.description",
+        "schema": {
+          "type": "boolean"
+        }
+      }
+    ]
+  },
+  "permissions": {
+    "network": {
+      "allowUserEndpoints": true
+    }
+  },
+  "locales": {
+    "en": "runtime/locales/en.json",
+    "de": "runtime/locales/de.json",
+    "es": "runtime/locales/es.json",
+    "fr": "runtime/locales/fr.json",
+    "zh-CN": "runtime/locales/zh-CN.json"
+  }
+}

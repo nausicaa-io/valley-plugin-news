@@ -1,0 +1,17 @@
+{
+  "apiVersion": 5,
+  "id": "news",
+  "name": "News",
+  "version": "1.0.0",
+  "description": "Headlines from RSS, Atom and JSON feeds in your sidebar and a page, with your own feeds and parsing rules.",
+  "author": [
+    "nausicaa"
+  ],
+  "authorUrl": [
+    "https://github.com/nausicaa-io"
+  ],
+  "license": "MIT",
+  "minAppVersion": "0.1.0",
+  "isDesktopOnly": true,
+  "enabled": true
+}
