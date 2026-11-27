@@ -96,7 +96,7 @@ export function registerNewsSettings(api: ValleyPluginApi, context: NewsContext)
           note ? h('p', { className: 'news-settings-note', role: 'status' }, note) : null)),
       h(Section, { title: t('settings.reading') },
         h(Row, { title: t('settings.summaries.title'), description: t('settings.summaries.description') },
-          h(Toggle, { checked: api.settings.get().showSummaries === true, onChange: (value: boolean) => void api.settings.set('showSummaries', value) })),
+          h(Toggle, { checked: api.settings.get().showSummaries !== false, onChange: (value: boolean) => void api.settings.set('showSummaries', value) })),
         h(Row, { title: t('settings.refresh.title'), description: t('settings.refresh.description') },
           h(SelectField, {
             value: String(minutes), ariaLabel: t('settings.refresh.title'),

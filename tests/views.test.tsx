@@ -55,16 +55,18 @@ function harness(settings: Record<string, unknown> = { feeds: FEEDS.map(feed => 
 const settle = () => act(async () => { for (let index = 0; index < 6; index++) await new Promise(resolve => setTimeout(resolve, 0)) })
 
 describe('sidebar', () => {
-  it('lists the articles of every switched-on feed newest first, ETH-style: source and category, title, date', async () => {
+  it('lists the articles of every switched-on feed newest first, like Poly\'s ETH News list: title and date, summary, source and category chips', async () => {
     const { show, calls } = harness()
     show('news.panel')
     await settle()
     expect(calls.filter(call => call.name === 'feed').map(call => call.url)).toEqual([FEEDS[0].url, FEEDS[1].url])
     const rows = screen.getAllByRole('button').filter(button => button.classList.contains('news-row'))
-    expect(rows.map(row => row.querySelector('.news-title')!.textContent)).toEqual(['Zürich wächst', 'World update', 'Bern baut'])
-    expect(rows[0].querySelector('.news-kicker')!.textContent).toBe('NZZ · Zürich')
-    expect(rows[0].querySelector('.news-date')!.textContent).toMatch(/5/)
-    expect(rows[0].querySelector('.news-summary')).toBeNull()
+    expect(rows.map(row => row.querySelector('.news-row-title')!.textContent)).toEqual(['Zürich wächst', 'World update', 'Bern baut'])
+    expect([...rows[0].querySelectorAll('.news-chip')].map(chip => chip.textContent)).toEqual(['NZZ', 'Zürich'])
+    expect(rows[0].querySelector('.news-row-date')!.textContent).toMatch(/\d{1,2}:\d{2}|\d{1,2}\s?\w+/)
+    expect(rows[0].querySelector('.news-row-date')!.classList.contains('new')).toBe(true)
+    expect(rows[2].querySelector('.news-row-date')!.classList.contains('new')).toBe(false)
+    expect(rows[0].querySelector('.news-row-summary')!.textContent).toBe('About Zürich wächst')
   })
 
   it('opens an article in the browser, ⌘-click in a new tab', async () => {
@@ -137,8 +139,9 @@ describe('sidebar', () => {
     show('news.panel')
     await settle()
     expect(calls.filter(call => call.name === 'feed')).toHaveLength(DEFAULT_FEEDS.length)
-    expect(screen.getByText('The New York Times')).toBeTruthy()
-    expect(screen.getByText('ETH News')).toBeTruthy()
+    const feeds = document.querySelector('.news-feeds') as HTMLElement
+    expect(within(feeds).getByText('The New York Times')).toBeTruthy()
+    expect(within(feeds).getByText('ETH News')).toBeTruthy()
   })
 })
 

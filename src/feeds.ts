@@ -82,7 +82,7 @@ const TAGESSCHAU_RULES = `{
 }`
 
 const feed = (id: string, name: string, url: string, group: string, parser = ''): Feed => ({ id, name, url, group, enabled: true, parser })
-/** The feeds a realm starts with, grouped like ETH News' channels: by where they report from. */
+/** The feeds a realm starts with, grouped by where they report from. */
 export const DEFAULT_FEEDS: readonly Feed[] = Object.freeze([
   feed('nzz', 'NZZ', 'https://www.nzz.ch/recent.rss', 'Switzerland'),
   feed('srf', 'SRF News', 'https://www.srf.ch/news/bnf/rss/1646', 'Switzerland'),

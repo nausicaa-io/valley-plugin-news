@@ -1,6 +1,7 @@
 /**
- * `news.panel` (left sidebar, its Icon Rail entry), set like ETH News' list: each article is a source and category
- * line above its title and its date, full-width rows with a hairline between them. Under the header, a search field
+ * `news.panel` (left sidebar, its Icon Rail entry), set like Poly's ETH News list (Email's message list): each
+ * article is its title with the date at the right (accent while new), two lines of summary, then the source and its
+ * categories as chips; full-width rows with a hairline between them. Under the header, a search field
  * filters the articles and its + opens the feed form in place. Between the search and the list, the Feeds section
  * (folds from its title) lists All news, each group and its feeds with their article counts; a click shows one,
  * Shift- or ⌘-click adds or removes it. A click on an article opens it in the browser (Surfing when it is the
@@ -43,14 +44,19 @@ export const PANEL_CSS = `
 .news-feed-row.active .news-feed-count { color: inherit; }
 .news-feed-error { color: var(--tint-red-text, #d33); }
 .news-list { flex: 1; min-height: 0; overflow-y: auto; }
-.news-row { display: grid; gap: 3px; width: 100%; box-sizing: border-box; margin: 0; padding: 9px 12px 10px; border: 0; border-bottom: 1px solid var(--border-light); border-radius: 0; background: transparent; color: var(--text-color); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease-out; }
+.news-row { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 2px 8px; width: 100%; box-sizing: border-box; margin: 0; padding: 9px 12px 10px; border: 0; border-bottom: 1px solid var(--border-light); border-radius: 0; background: transparent; color: var(--text-color); font: inherit; text-align: left; cursor: pointer; transition: background-color 120ms ease-out; }
 .news-row:hover { background: color-mix(in srgb, var(--title-color) 5%, transparent); }
 .news-row:focus-visible { outline: 2px solid var(--accent-color); outline-offset: -2px; }
 @media (prefers-reduced-motion: reduce) { .news-row, .news-feeds-title .news-chevron { transition: none; } }
+.news-row-title { grid-column: 1; min-width: 0; color: var(--title-color); font-weight: 600; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.news-row-date { grid-column: 2; grid-row: 1; color: var(--text-tertiary, var(--text-secondary)); font-size: var(--smaller-font-size); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.news-row-date.new { color: var(--accent-color); font-weight: 600; }
+.news-row-summary { grid-column: 1 / -1; min-width: 0; color: var(--text-secondary); font-size: var(--small-font-size); line-height: 1.35; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+/* The source and the categories as Contacts' 6px chips under the title and summary; chips that do not fit wrap onto a hidden line. */
+.news-tags-line { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; height: 18px; margin-top: 3px; overflow: hidden; }
+.news-chip { box-sizing: border-box; height: 18px; max-width: 100%; padding: 0 7px; border-radius: 6px; background: var(--hover-bg); color: var(--text-secondary); font-size: var(--smaller-font-size); line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.news-chip.source { background: var(--accent-tint-bg); color: var(--accent-color); font-weight: 600; }
 .news-kicker { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent-color); font-size: var(--smaller-font-size); font-weight: 600; letter-spacing: 0.02em; }
-.news-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--title-color); font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
-.news-summary { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; color: var(--text-secondary); font-size: var(--small-font-size); line-height: 1.4; }
-.news-date { color: var(--text-secondary); font-size: var(--smaller-font-size); font-variant-numeric: tabular-nums; }
 .news-note { display: grid; gap: 8px; padding: 12px; color: var(--text-secondary); font-size: var(--small-font-size); line-height: 1.4; }
 .news-note.error { color: var(--tint-red-text, #d33); }
 .news-skeleton { display: block; height: 0.85em; border-radius: 6px; background: linear-gradient(90deg, var(--hover-bg) 25%, var(--border-light) 50%, var(--hover-bg) 75%); background-size: 200% 100%; animation: news-shimmer 1.2s ease-in-out infinite; }
@@ -59,6 +65,8 @@ export const PANEL_CSS = `
 `
 
 const PAGE_SIZE = 150
+/** Articles of the last two hours count as new: their date is drawn in the accent colour, like Poly's ETH News list. */
+const NEW_MS = 2 * 3_600_000
 
 /** The key a click picks: alone, or (Shift/⌘) added to or taken from the selection. */
 export function pick(selection: Selection, key: string, add: boolean): string[] {
@@ -96,7 +104,7 @@ export function registerNewsPanel(api: ValleyPluginApi, context: NewsContext): v
   const h = React.createElement
   type Node = ReturnType<typeof h>
   const { t } = context
-  const { Icon, FeedForm, problem, when, kicker, openArticle, articleMenu } = createNewsViews(api, context)
+  const { Icon, FeedForm, problem, short, fullDate, openArticle, articleMenu } = createNewsViews(api, context)
 
   const Row = React.memo(function Row({ article, summaries }: { article: NewsArticle; summaries: boolean }): Node {
     const store = newsStore(api)
@@ -106,10 +114,12 @@ export function registerNewsPanel(api: ValleyPluginApi, context: NewsContext): v
       onAuxClick: (event: MouseEvent) => { if (event.button === 1) { event.preventDefault(); openArticle(article, true) } },
       onContextMenu: (event: MouseEvent) => { event.preventDefault(); void articleMenu(article, event, key => store.select([key])) }
     },
-    h('span', { className: 'news-kicker' }, kicker(article)),
-    h('span', { className: 'news-title' }, article.title),
-    summaries && article.summary ? h('span', { className: 'news-summary' }, article.summary) : null,
-    article.date !== null ? h('span', { className: 'news-date' }, when(article.date)) : null)
+    h('span', { className: 'news-row-title' }, article.title),
+    article.date !== null ? h('span', { className: `news-row-date${Date.now() - article.date < NEW_MS ? ' new' : ''}`, title: fullDate(article.date) || undefined }, short(article.date)) : null,
+    summaries && article.summary ? h('span', { className: 'news-row-summary' }, article.summary) : null,
+    h('span', { className: 'news-tags-line' },
+      h('span', { className: 'news-chip source' }, article.feedName),
+      ...article.categories.slice(0, 4).map(category => h('span', { key: category, className: 'news-chip' }, category))))
   })
 
   function FeedsSection({ feeds, selection, open, onToggle }: { feeds: Feed[]; selection: Selection; open: boolean; onToggle: () => void }): Node {
@@ -185,7 +195,7 @@ export function registerNewsPanel(api: ValleyPluginApi, context: NewsContext): v
     const selection = store.selection()
     React.useEffect(() => setShown(PAGE_SIZE), [query, selection])
     const articles = matching(store.articles(selection), query.trim())
-    const summaries = api.settings.get().showSummaries === true
+    const summaries = api.settings.get().showSummaries !== false
     const enabled = feeds.filter(feed => feed.enabled)
     const loading = enabled.some(feed => { const state = store.state(feed.id); return state.status === 'loading' || state.status === 'idle' })
     const failures = enabled.filter(feed => store.state(feed.id).status === 'error')

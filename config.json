@@ -83,7 +83,7 @@
         "labelKey": "settings.summaries.title",
         "type": "custom",
         "settingsVisible": false,
-        "default": false,
+        "default": true,
         "description": "Show each article's first lines under its title in the sidebar.",
         "descriptionKey": "settings.summaries.description",
         "schema": {

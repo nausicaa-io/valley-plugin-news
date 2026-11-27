@@ -4,13 +4,13 @@ Headlines from RSS, Atom and JSON feeds in Valley's left sidebar and on a page, 
 
 ## Use
 
-- Open **News** from the Icon Rail. The sidebar lists every article newest first: the source and category above the title, the date below, a hairline between rows. A click opens the article in the browser (Surfing when it is your browser); ⌘-click opens a new tab; right-click copies the link or a Markdown link, shows only that feed or refreshes it.
+- Open **News** from the Icon Rail. The sidebar lists every article newest first, drawn like Poly's ETH News list: the title with its date at the right (in the accent colour for two hours), two lines of summary, then the source and its categories as chips. A click opens the article in the browser (Surfing when it is your browser); ⌘-click opens a new tab; right-click copies the link or a Markdown link, shows only that feed or refreshes it.
 - **Feeds** (under the search field) lists All news, each group and its feeds with their article counts. A click shows one; Shift- or ⌘-click adds or removes one. Right-click a feed to refresh, open its website, move it, switch it off, edit or remove it.
 - **+** beside the search opens the feed form: address, name, group and optional parsing rules. **Test** reads the feed once and shows what it found; **Add** reads it first, so a wrong address or rule is reported at once.
 - The page (open button in the sidebar header) shows the same selection with teasers and pictures.
 - **Settings → News** edits, switches off and removes feeds, restores the defaults, sets the refresh interval and whether the sidebar shows summaries, and lists every parsing rule.
 
-The defaults are grouped like ETH News' channels: Switzerland (NZZ, SRF News, Tages-Anzeiger, ETH News), International (The New York Times, BBC News, The Guardian, The Washington Post, Al Jazeera, NPR), Business (Financial Times, The Economist), Europe (Der Spiegel, tagesschau, Le Monde) and Technology (Hacker News).
+The defaults are grouped by region: Switzerland (NZZ, SRF News, Tages-Anzeiger, ETH News), International (The New York Times, BBC News, The Guardian, The Washington Post, Al Jazeera, NPR), Business (Financial Times, The Economist), Europe (Der Spiegel, tagesschau, Le Monde) and Technology (Hacker News).
 
 ## Parsing rules
 

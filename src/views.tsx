@@ -100,6 +100,16 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
       return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), hour: '2-digit', minute: '2-digit' }).format(date)
     } catch { return new Date(date).toLocaleString() }
   }
+  /** The list's compact date, as Email shows it: the time today, the day and month this year, else the date. */
+  const short = (date: number | null, now = Date.now()): string => {
+    if (date === null) return ''
+    const language = api.ui.language()
+    const day = new Date(date), today = new Date(now)
+    try {
+      if (day.toDateString() === today.toDateString()) return new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' }).format(date)
+      return new Intl.DateTimeFormat(language, day.getFullYear() === today.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+    } catch { return day.toLocaleDateString() }
+  }
   const fullDate = (date: number | null): string => {
     if (date === null) return ''
     try { return new Intl.DateTimeFormat(api.ui.language(), { dateStyle: 'full', timeStyle: 'short' }).format(date) } catch { return new Date(date).toString() }
@@ -219,5 +229,5 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
         h('button', { type: 'button', className: 'news-button primary', disabled: !urlValid || Boolean(rules) || duplicate || saving || check.state === 'testing', onClick: () => void save() }, feed ? t('form.save') : t('form.add'))))
   }
 
-  return { Icon, FeedForm, problem, when, fullDate, kicker, openArticle, articleMenu }
+  return { Icon, FeedForm, problem, when, short, fullDate, kicker, openArticle, articleMenu }
 }
