@@ -62,6 +62,8 @@ export const folderName = (value: string): string => value.trim().slice(0, 80)
 const IDLE: FeedState = Object.freeze({ status: 'idle', result: null, error: '', source: '' }) as FeedState
 const FRESH_MS = 10 * 60_000
 const sourceOf = (feed: Feed) => `${feed.url}\n${feed.parser}`
+const same = (left: NewsArticle, right: Article) => left.title === right.title && left.link === right.link && left.date === right.date && left.summary === right.summary
+  && left.image === right.image && left.author === right.author && left.categories.length === right.categories.length && left.categories.every((entry, index) => entry === right.categories[index])
 
 export function newsStore(api: ValleyPluginApi): NewsStore {
   return api.runtime.getOrCreate('news.store', () => {
@@ -71,8 +73,22 @@ export function newsStore(api: ValleyPluginApi): NewsStore {
     let tags: readonly string[] = []
     let sources: SourcesState | null = null
     let cache: { raw: unknown; feeds: Feed[] } | null = null
-    let merged: { version: number; selection: Selection; value: NewsArticle[] } | null = null
+    // One feed's articles as the views get them, rebuilt only when its result or name changes. An article read again
+    // unchanged keeps its object, so memoized rows and cards skip it.
+    const wrapped = new Map<string, { result: FeedResult; name: string; value: NewsArticle[] }>()
+    let merged: { version: number; selection: Selection; parts: NewsArticle[][]; value: NewsArticle[] } | null = null
     let version = 0
+    const articlesOf = (feed: Feed, result: FeedResult): NewsArticle[] => {
+      const before = wrapped.get(feed.id)
+      if (before && before.result === result && before.name === feed.name) return before.value
+      const old = before?.name === feed.name ? new Map(before.value.map(article => [article.key, article])) : null
+      const value = result.articles.map(article => {
+        const key = `${feed.id}\n${article.id}`, kept = old?.get(key)
+        return kept && same(kept, article) ? kept : { ...article, feedId: feed.id, feedName: feed.name, key }
+      })
+      wrapped.set(feed.id, { result, name: feed.name, value })
+      return value
+    }
     let running = 0
     const emit = () => { version++; for (const listener of [...listeners]) listener() }
     const feeds = () => {
@@ -89,10 +105,12 @@ export function newsStore(api: ValleyPluginApi): NewsStore {
       running++
       try {
         const result = await api.backend.call<FeedResult & { fetchedAt: number }>('feed', { url: feed.url, parser: feed.parser, force })
-        if (states.get(feed.id)?.source === source) set(feed.id, { status: 'ok', result, error: '', source })
+        running--
+        if (states.get(feed.id)?.source === source) set(feed.id, { status: 'ok', result, error: '', source }); else emit()
       } catch (error) {
-        if (states.get(feed.id)?.source === source) set(feed.id, { status: 'error', result: kept, error: error instanceof Error ? error.message : 'feed.unreachable', source })
-      } finally { running--; emit() }
+        running--
+        if (states.get(feed.id)?.source === source) set(feed.id, { status: 'error', result: kept, error: error instanceof Error ? error.message : 'feed.unreachable', source }); else emit()
+      }
     }
 
     const store: NewsStore = {
@@ -102,14 +120,18 @@ export function newsStore(api: ValleyPluginApi): NewsStore {
         if (merged && merged.version === version && merged.selection === wanted) return merged.value
         const list = feeds().filter(feed => feed.enabled)
         const picked = wanted.length ? list.filter(feed => wanted.includes(`feed:${feed.id}`) || wanted.includes(`group:${feed.group}`)) : list
-        const value: NewsArticle[] = []
+        const parts: NewsArticle[][] = []
         for (const feed of picked) {
           const state = states.get(feed.id)
-          if (state?.source !== sourceOf(feed)) continue
-          for (const article of state.result?.articles ?? []) value.push({ ...article, feedId: feed.id, feedName: feed.name, key: `${feed.id}\n${article.id}` })
+          if (state?.source === sourceOf(feed) && state.result) parts.push(articlesOf(feed, state.result))
         }
-        value.sort(byDate)
-        merged = { version, selection: wanted, value }
+        // A change that leaves every part as it was (a feed starting to load, a tag chosen) keeps the merged list.
+        if (merged && merged.selection.length === wanted.length && merged.selection.every((key, index) => key === wanted[index]) && merged.parts.length === parts.length && merged.parts.every((part, index) => part === parts[index])) {
+          merged.version = version
+          return merged.value
+        }
+        const value = parts.flat().sort(byDate)
+        merged = { version, selection: wanted, parts, value }
         return value
       },
       refresh: async (force = false) => {
@@ -151,6 +173,7 @@ export function newsStore(api: ValleyPluginApi): NewsStore {
       remove: async id => {
         await store.save(feeds().filter(feed => feed.id !== id))
         states.delete(id)
+        wrapped.delete(id)
         if (selection.includes(`feed:${id}`)) selection = selection.filter(key => key !== `feed:${id}`)
         emit()
       },

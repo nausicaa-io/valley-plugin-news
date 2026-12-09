@@ -130,6 +130,20 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
     return (text === key ? t('feed.unreachable') : text).replace('{value}', value)
   }
 
+  // Formatters are costly to build and every row asks for one: one per language and options.
+  const formats = new Map<string, Intl.DateTimeFormat | Intl.RelativeTimeFormat>()
+  const dateFormat = (language: string, options: Intl.DateTimeFormatOptions): Intl.DateTimeFormat => {
+    const key = `${language}\n${JSON.stringify(options)}`
+    let format = formats.get(key) as Intl.DateTimeFormat | undefined
+    if (!format) { format = new Intl.DateTimeFormat(language, options); formats.set(key, format) }
+    return format
+  }
+  const relativeFormat = (language: string): Intl.RelativeTimeFormat => {
+    let format = formats.get(language) as Intl.RelativeTimeFormat | undefined
+    if (!format) { format = new Intl.RelativeTimeFormat(language, { numeric: 'auto' }); formats.set(language, format) }
+    return format
+  }
+
   /** "12 minutes ago" within a day, else the date with its time, in the app's language. */
   const when = (date: number | null, now = Date.now()): string => {
     if (date === null) return ''
@@ -138,11 +152,11 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
     try {
       if (age >= 0 && age < 60_000) return t('date.now')
       if (age >= 0 && age < 86_400_000) {
-        const relative = new Intl.RelativeTimeFormat(language, { numeric: 'auto' })
+        const relative = relativeFormat(language)
         return age < 3_600_000 ? relative.format(-Math.floor(age / 60_000), 'minute') : relative.format(-Math.floor(age / 3_600_000), 'hour')
       }
       const sameYear = new Date(date).getFullYear() === new Date(now).getFullYear()
-      return new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), hour: '2-digit', minute: '2-digit' }).format(date)
+      return dateFormat(language, { day: 'numeric', month: 'short', ...(sameYear ? {} : { year: 'numeric' }), hour: '2-digit', minute: '2-digit' }).format(date)
     } catch { return new Date(date).toLocaleString() }
   }
   /** The list's compact date, as Email shows it: the time today, the day and month this year, else the date. */
@@ -151,13 +165,13 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
     const language = api.ui.language()
     const day = new Date(date), today = new Date(now)
     try {
-      if (day.toDateString() === today.toDateString()) return new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' }).format(date)
-      return new Intl.DateTimeFormat(language, day.getFullYear() === today.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
+      if (day.toDateString() === today.toDateString()) return dateFormat(language, { hour: '2-digit', minute: '2-digit' }).format(date)
+      return dateFormat(language, day.getFullYear() === today.getFullYear() ? { day: 'numeric', month: 'short' } : { day: 'numeric', month: 'short', year: 'numeric' }).format(date)
     } catch { return day.toLocaleDateString() }
   }
   const fullDate = (date: number | null): string => {
     if (date === null) return ''
-    try { return new Intl.DateTimeFormat(api.ui.language(), { dateStyle: 'full', timeStyle: 'short' }).format(date) } catch { return new Date(date).toString() }
+    try { return dateFormat(api.ui.language(), { dateStyle: 'full', timeStyle: 'short' }).format(date) } catch { return new Date(date).toString() }
   }
 
   /** The label above a title, as ETH News sets it: the source, then the first category. */
@@ -218,6 +232,12 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
             raw.cut ? h('p', { className: 'news-form-note' }, t('raw.cut').replace('{value}', sizeOf(400_000))) : null)))
   }
 
+  /**
+   * A feed's address, name, group and parsing rules, with Test (reads it once and shows what was found) and Save.
+   * `feed` edits an existing feed; without it the form adds one. The rules are checked while they are typed.
+   *
+   * `group` presets a new feed's folder; `full` (the Sources editor) previews more read articles with their date, category and picture.
+   */
   function FeedForm({ feed, onDone, compact = false, group = '', full = false, onReference }: { feed?: Feed; onDone: (id?: string) => void; compact?: boolean; group?: string; full?: boolean; onReference?: () => void }): Node {
     const store = newsStore(api)
     const [draft, setDraft] = React.useState<Draft>(() => ({ name: feed?.name ?? '', url: feed?.url ?? '', group: feed?.group ?? group, parser: feed?.parser ?? '' }))
@@ -232,12 +252,6 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
     const duplicate = !feed && store.feeds().some(entry => entry.url === url)
     const change = (key: keyof Draft) => (event: Event) => { const value = (event.target as HTMLInputElement).value; setDraft(current => ({ ...current, [key]: value })); setCheck({ state: 'idle' }) }
 
-  /**
-   * A feed's address, name, group and parsing rules, with Test (reads it once and shows what was found) and Save.
-   * `feed` edits an existing feed; without it the form adds one. The rules are checked while they are typed.
-   *
-   * `group` presets a new feed's folder; `full` (the Sources editor) previews more read articles with their date, category and picture.
-   */
     const test = async (): Promise<FeedResult | null> => {
       if (!urlValid || rules) return null
       setCheck({ state: 'testing' })

@@ -4,6 +4,7 @@ import type { ComponentType } from 'react'
 import { createMockValleyApi } from '@valley/plugin-testkit'
 import { METADATA_PANEL_SEGMENT_V1, WORKSPACE_DETAILS_V1 } from '@valley/plugin-sdk'
 import { register } from '../src/index'
+import { newsStore } from '../src/store'
 import { DEFAULT_FEEDS, type FeedResult } from '../src/feeds'
 import { pick, matching, arrange, type TreeRow } from '../src/panel'
 import { frontPage } from '../src/page'
@@ -361,16 +362,16 @@ describe('page and settings', () => {
     expect(bars[0].querySelector('h2')!.textContent).toBe('NZZ')
     expect([...bars[0].querySelectorAll('button')].map(button => button.getAttribute('aria-label'))).toEqual(['Raw data', "Refresh feed", "Remove"])
     expect(bars[1].textContent).toContain('https://www.nzz.ch/recent.rss')
-    expect(page.container.querySelector('.news-raw')).toBeNull()
     expect([...page.container.querySelector('.news-sources-page')!.children].map(child => child.className)).toEqual(['news-sources-head', 'news-sources-body'])
+    expect(page.container.querySelector('.news-raw')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Raw data' }))
     await settle()
     expect(page.container.querySelector('.news-form')).toBeNull()
     expect(calls.some(call => call.name === 'raw' && call.url === 'https://www.nzz.ch/recent.rss')).toBe(true)
     const raw = page.container.querySelector('.news-raw')!
     expect(raw.querySelector('.news-raw-head h3')!.textContent).toBe('Raw data')
-    expect(raw.querySelector('.news-raw-meta')!.textContent).toBe('XML · 120 B · 9 lines')
     expect([...raw.children].map(child => child.className)).toEqual(['news-raw-head', 'news-raw-body'])
+    expect(raw.querySelector('.news-raw-meta')!.textContent).toBe('XML · 120 B · 9 lines')
     expect([...raw.querySelectorAll('.news-raw-code > div')].map(line => line.textContent)[4]).toBe('      <title>Zürich & Bern</title>')
     expect(raw.querySelector('.news-raw-code .tag')!.textContent).toBe('rss')
     fireEvent.click(screen.getByLabelText('Copy'))
@@ -504,6 +505,28 @@ describe('page and settings', () => {
 })
 
 describe('helpers and catalogs', () => {
+  it('keeps an unchanged article as the same object when its feed is read again, so memoized rows skip it', async () => {
+    let title = 'World update'
+    const { api } = harness(undefined, input => String(input.url).includes('nytimes')
+      ? result('NYT', [{ title, minutes: 30 }, { title: 'Markets', minutes: 40 }])
+      : result('NZZ', [{ title: 'Zürich wächst', minutes: 5 }]))
+    const store = newsStore(api)
+    await store.refresh()
+    const first = store.articles([])
+    expect(store.articles([])).toBe(first)
+    store.select([])
+    await store.refresh(true)
+    const second = store.articles(store.selection())
+    expect(second.map(article => article.title)).toEqual(first.map(article => article.title))
+    expect(second.every((article, index) => article === first[index])).toBe(true)
+    title = 'World update, revised'
+    await store.reload('nyt')
+    const third = store.articles(store.selection())
+    expect(third.find(article => article.title === 'Markets')).toBe(first.find(article => article.title === 'Markets'))
+    expect(third.find(article => article.title === 'World update, revised')).toBeDefined()
+    expect(third.find(article => article.feedId === 'nzz')).toBe(first.find(article => article.feedId === 'nzz'))
+  })
+
   it('picks one key or toggles it with Shift', () => {
     expect(pick([], 'feed:a', false)).toEqual(['feed:a'])
     expect(pick(['feed:a'], 'feed:a', false)).toEqual([])
