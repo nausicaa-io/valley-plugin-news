@@ -8,6 +8,7 @@ const MAX_FEED_BYTES = 4_000_000
 const MAX_IMAGE_BYTES = 1_500_000
 const MAX_IMAGE_CACHE = 16 * 1024 * 1024
 const MAX_PARALLEL = 4
+const MAX_RAW_CHARS = 400_000
 const IMAGE_TYPES = /^image\/(png|jpe?g|gif|webp|avif|svg\+xml)$/i
 
 /** Bytes from base64. */
@@ -46,6 +47,8 @@ function urlOf(value: unknown): string {
 }
 
 export interface FeedAnswer extends FeedResult { fetchedAt: number }
+/** A feed's answer as it came, for the editor's raw view: at most 400,000 characters of it. */
+export interface RawAnswer { body: string; contentType: string; length: number }
 
 export function register(api: PluginBackendApi): () => Promise<void> {
   const requests = new Set<string>()
@@ -105,6 +108,14 @@ export function register(api: PluginBackendApi): () => Promise<void> {
     return value.catch(error => { throw error instanceof RuleError ? new Error(error.value ? `${error.message}:${error.value}` : error.message) : error })
   }
 
+  /** `raw`: the feed's answer as text, read anew each time (the editor asks once per feed or test). */
+  const raw = async (request: unknown): Promise<RawAnswer> => {
+    const url = urlOf(input(request).url)
+    const { body, contentType } = await get(url, 'application/rss+xml, application/atom+xml, application/feed+json, application/json, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5', MAX_FEED_BYTES)
+    const text = decodeBody(body, contentType)
+    return { body: text.slice(0, MAX_RAW_CHARS), contentType, length: text.length }
+  }
+
   /** `image`: an article picture as a data URI, so the sandboxed views can show it; kept up to 16 MB, oldest first. */
   const image = async (raw: unknown): Promise<string> => {
     const url = urlOf(input(raw).url)
@@ -129,7 +140,7 @@ export function register(api: PluginBackendApi): () => Promise<void> {
     return value
   }
 
-  const offs = [api.rpc.handle('feed', feed), api.rpc.handle('image', image)]
+  const offs = [api.rpc.handle('feed', feed), api.rpc.handle('image', image), api.rpc.handle('raw', raw)]
   return async () => {
     disposed = true
     for (const off of offs) off()

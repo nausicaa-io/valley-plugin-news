@@ -16,6 +16,18 @@
   },
   "keepTabIcon": true,
   "settingsView": "news.settings",
+  "provides": [
+    {
+      "id": "workspace.details",
+      "kind": "extension",
+      "version": "1.0.0"
+    },
+    {
+      "id": "metadataPanel.segment",
+      "kind": "extension",
+      "version": "1.0.0"
+    }
+  ],
   "settingsSchema": {
     "fields": [
       {
@@ -106,16 +118,67 @@
         }
       },
       {
+        "key": "folders",
+        "label": "Folders",
+        "labelKey": "settings.folders.title",
+        "type": "custom",
+        "settingsVisible": false,
+        "default": [],
+        "description": "The sidebar's folders in their order, kept when they hold no feed yet.",
+        "descriptionKey": "settings.folders.description",
+        "schema": {
+          "type": "array",
+          "maxItems": 200,
+          "items": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      {
         "key": "feedsFolded",
         "label": "Feeds folded",
         "labelKey": "settings.folded.title",
         "type": "custom",
         "settingsVisible": false,
-        "default": false,
-        "description": "Whether the sidebar's Feeds section is folded.",
+        "default": true,
+        "description": "Whether the sidebar's Feeds section is folded; open, it shows only the feed list.",
         "descriptionKey": "settings.folded.description",
         "schema": {
           "type": "boolean"
+        }
+      },
+      {
+        "key": "foldedGroups",
+        "label": "Folded feed groups",
+        "labelKey": "settings.foldedGroups.title",
+        "type": "custom",
+        "settingsVisible": false,
+        "default": [],
+        "description": "The feed groups folded in the sidebar's Feeds list.",
+        "descriptionKey": "settings.foldedGroups.description",
+        "schema": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      {
+        "key": "pageLayout",
+        "label": "Page layout",
+        "labelKey": "settings.layout.title",
+        "type": "custom",
+        "settingsVisible": false,
+        "default": "list",
+        "description": "Whether the News page shows the articles as a list or as a newspaper grid.",
+        "descriptionKey": "settings.layout.description",
+        "schema": {
+          "type": "string",
+          "enum": [
+            "list",
+            "grid"
+          ]
         }
       }
     ]

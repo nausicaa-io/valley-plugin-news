@@ -1,5 +1,5 @@
 import type { ValleyPluginApi } from '@valley/plugin-sdk'
-import { byDate, DEFAULT_FEEDS, feedId, savedFeeds, type Article, type Feed, type FeedResult } from './feeds'
+import { byDate, feedId, savedFeeds, type Article, type Feed, type FeedResult } from './feeds'
 
 export interface FeedState {
   status: 'idle' | 'loading' | 'ok' | 'error'
@@ -18,6 +18,9 @@ export interface NewsArticle extends Article { feedId: string; feedName: string;
  */
 export type Selection = readonly string[]
 
+/** What the page's Sources editor shows: a feed (`feed` its id), a new feed for `group` (`feed` is `'new'`) or nothing chosen (`''`). */
+export interface SourcesState { feed: string; group: string }
+
 export interface NewsStore {
   feeds(): Feed[]
   state(id: string): FeedState
@@ -30,6 +33,9 @@ export interface NewsStore {
   busy(): boolean
   selection(): Selection
   select(selection: Selection): void
+  /** The tags chosen in the sidebar or on the page: an article shows when it has any of them. Reset by `select`. */
+  tags(): readonly string[]
+  setTags(tags: readonly string[]): void
   subscribe(listener: () => void): () => void
   /** Saves the feeds in this order. */
   save(feeds: Feed[]): Promise<void>
@@ -37,8 +43,23 @@ export interface NewsStore {
   update(id: string, patch: Partial<Omit<Feed, 'id'>>): Promise<void>
   remove(id: string): Promise<void>
   /** Adds the default feeds that are missing (by URL); returns how many. */
-  restoreDefaults(): Promise<number>
+  /** Every folder in its order: the saved `folders` (kept when empty) and then the groups of feeds that are not in it. */
+  folders(): string[]
+  addFolder(name: string): Promise<void>
+  /** Renames a folder and moves its feeds along. */
+  renameFolder(from: string, to: string): Promise<void>
+  /** Removes a folder; its feeds stay, ungrouped. */
+  removeFolder(name: string): Promise<void>
+  saveFolders(folders: string[]): Promise<void>
+  /** Replaces every feed and folder at once (the Sources editor's JSON) and reads the feeds again. */
+  /** The page's Sources editor: open on a feed, a new feed or nothing (`null`: closed). Shared so the sidebar can open it. */
+  sources(): SourcesState | null
+  openSources(next: SourcesState | null): void
 }
+
+/** A folder name as it is saved: trimmed, at most 80 characters. */
+export const folderName = (value: string): string => value.trim().slice(0, 80)
+
 
 const IDLE: FeedState = Object.freeze({ status: 'idle', result: null, error: '', source: '' }) as FeedState
 const FRESH_MS = 10 * 60_000
@@ -49,6 +70,8 @@ export function newsStore(api: ValleyPluginApi): NewsStore {
     const states = new Map<string, FeedState>()
     const listeners = new Set<() => void>()
     let selection: Selection = []
+    let tags: readonly string[] = []
+    let sources: SourcesState | null = null
     let cache: { raw: unknown; feeds: Feed[] } | null = null
     let merged: { version: number; selection: Selection; value: NewsArticle[] } | null = null
     let version = 0
@@ -105,10 +128,13 @@ export function newsStore(api: ValleyPluginApi): NewsStore {
       busy: () => running > 0,
       selection: () => selection,
       select: next => {
-        const known = new Set(feeds().flatMap(feed => [`feed:${feed.id}`, `group:${feed.group}`]))
+        const known = new Set([...feeds().flatMap(feed => [`feed:${feed.id}`, `group:${feed.group}`]), ...store.folders().map(group => `group:${group}`)])
         selection = Object.freeze(next.filter(key => known.has(key)))
+        tags = []
         emit()
       },
+      tags: () => tags,
+      setTags: next => { tags = Object.freeze([...new Set(next)]); emit() },
       subscribe: listener => { listeners.add(listener); return () => { listeners.delete(listener) } },
       save: async next => { await api.settings.set('feeds', next.map(feed => ({ ...feed }))); emit() },
       add: async entry => {
@@ -130,18 +156,40 @@ export function newsStore(api: ValleyPluginApi): NewsStore {
         if (selection.includes(`feed:${id}`)) selection = selection.filter(key => key !== `feed:${id}`)
         emit()
       },
-      restoreDefaults: async () => {
-        const list = feeds(), urls = new Set(list.map(feed => feed.url))
-        const missing = DEFAULT_FEEDS.filter(feed => !urls.has(feed.url))
-        if (!missing.length) return 0
-        const ids = list.map(feed => feed.id)
-        const added = missing.map(feed => { const id = ids.includes(feed.id) ? feedId(feed.name, ids) : feed.id; ids.push(id); return { ...feed, id } })
-        await store.save([...list, ...added])
-        void store.refresh()
-        return added.length
+      folders: () => {
+        const saved = api.settings.get().folders
+        const list = Array.isArray(saved) ? saved.filter((entry): entry is string => typeof entry === 'string').map(folderName).filter(Boolean) : []
+        return [...new Set([...list, ...feeds().map(feed => feed.group).filter(Boolean)])]
+      },
+      saveFolders: async next => { await api.settings.set('folders', [...new Set(next.map(folderName).filter(Boolean))]); emit() },
+      addFolder: async name => { const value = folderName(name); if (value) await store.saveFolders([...store.folders(), value]) },
+      renameFolder: async (from, to) => {
+        const value = folderName(to)
+        if (!value || value === from) return
+        const order = store.folders()
+        await store.save(feeds().map(feed => feed.group === from ? { ...feed, group: value } : feed))
+        await store.saveFolders(order.includes(value) ? order.filter(entry => entry !== from) : order.map(entry => entry === from ? value : entry))
+        selection = selection.map(key => key === `group:${from}` ? `group:${value}` : key)
+        emit()
+      },
+      removeFolder: async name => {
+        const order = store.folders()
+        await store.save(feeds().map(feed => feed.group === name ? { ...feed, group: '' } : feed))
+        await store.saveFolders(order.filter(entry => entry !== name))
+        selection = selection.filter(key => key !== `group:${name}`)
+        emit()
+      },
+      sources: () => sources,
+      openSources: next => {
+        sources = next ? Object.freeze({ ...next }) : null
+        emit()
       }
     }
-    api.settings.subscribe(() => { if (cache && cache.raw !== api.settings.get().feeds) emit() })
+    let folders = api.settings.get().folders
+    api.settings.subscribe(() => {
+      const value = api.settings.get()
+      if ((cache && cache.raw !== value.feeds) || folders !== value.folders) { folders = value.folders; emit() }
+    })
     return store
   })
 }
@@ -154,9 +202,12 @@ export function useNews(api: ValleyPluginApi): NewsStore {
   return store
 }
 
-/** Groups in the order their first feed appears; feeds without a group come last under ''. */
-export function grouped(feeds: Feed[]): { group: string; feeds: Feed[] }[] {
-  const groups = new Map<string, Feed[]>()
+/**
+ * Groups in the folders' order (`order`, empty folders included), then the other groups in the order their first feed
+ * appears; feeds without a group come last under ''.
+ */
+export function grouped(feeds: Feed[], order: readonly string[] = []): { group: string; feeds: Feed[] }[] {
+  const groups = new Map<string, Feed[]>(order.filter(Boolean).map(group => [group, []]))
   for (const feed of feeds) { const list = groups.get(feed.group) ?? []; list.push(feed); groups.set(feed.group, list) }
   const result = [...groups].map(([group, list]) => ({ group, feeds: list }))
   return [...result.filter(entry => entry.group), ...result.filter(entry => !entry.group)]

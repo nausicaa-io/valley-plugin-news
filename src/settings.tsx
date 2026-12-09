@@ -1,7 +1,7 @@
 /**
  * `news.settings`: the feeds and how they are read. Each feed is a row (switch, name, group and address, its state)
- * that opens into the feed form with its parsing rules; Add feed opens an empty one. Reading holds the sidebar's
- * summaries and the refresh interval; Restore default feeds adds back the defaults that were removed.
+ * that opens into the feed form with its parsing rules; Add feed opens an empty one. Reading, first, holds the sidebar's
+ * summaries and the refresh interval.
  */
 import type { ValleyPluginApi } from '@valley/plugin-sdk'
 import { hostOf, type Feed } from './feeds'
@@ -75,25 +75,10 @@ export function registerNewsSettings(api: ValleyPluginApi, context: NewsContext)
     const store = useNews(api)
     const { Section, Row, Toggle, SelectField } = api.ui.settings
     const [adding, setAdding] = React.useState(false)
-    const [note, setNote] = React.useState('')
     React.useEffect(() => { void store.refresh() }, [])
     const feeds = store.feeds()
     const minutes = Number(api.settings.get().refreshMinutes) || 15
-    const restore = async () => {
-      const added = await store.restoreDefaults()
-      setNote(added ? t('settings.restored').replace('{count}', String(added)) : t('settings.nothingToRestore'))
-    }
     return h(React.Fragment, null,
-      h(Section, { title: t('settings.feeds.title') },
-        h('p', { className: 'news-settings-help' }, t('settings.feeds.intro')),
-        h('div', { style: { marginTop: 10 } },
-          feeds.length ? h('div', { className: 'news-settings-feeds', role: 'list' }, feeds.map(feed => h(FeedRow, { key: feed.id, feed }))) : h('p', { className: 'news-settings-note' }, t('panel.noFeeds')),
-          adding ? h('div', { className: 'news-settings-add' }, h(FeedForm, { onDone: () => setAdding(false) })) : null,
-          h('div', { className: 'news-settings-actions' },
-            adding ? null : h('button', { type: 'button', className: 'news-button primary', onClick: () => setAdding(true) }, t('panel.addFeed')),
-            h('button', { type: 'button', className: 'news-button', onClick: () => void restore() }, t('settings.restore')),
-            h('button', { type: 'button', className: 'news-button', onClick: () => void store.refresh(true) }, t('panel.refresh'))),
-          note ? h('p', { className: 'news-settings-note', role: 'status' }, note) : null)),
       h(Section, { title: t('settings.reading') },
         h(Row, { title: t('settings.summaries.title'), description: t('settings.summaries.description') },
           h(Toggle, { checked: api.settings.get().showSummaries !== false, onChange: (value: boolean) => void api.settings.set('showSummaries', value) })),
@@ -103,6 +88,14 @@ export function registerNewsSettings(api: ValleyPluginApi, context: NewsContext)
             options: [...new Set([...REFRESH, minutes])].sort((a, b) => a - b).map(value => ({ value: String(value), label: t('settings.minutes').replace('{count}', String(value)) })),
             onChange: (value: string) => void api.settings.set('refreshMinutes', Number(value))
           }))),
+      h(Section, { title: t('settings.feeds.title') },
+        h('p', { className: 'news-settings-help' }, t('settings.feeds.intro')),
+        h('div', { style: { marginTop: 10 } },
+          feeds.length ? h('div', { className: 'news-settings-feeds', role: 'list' }, feeds.map(feed => h(FeedRow, { key: feed.id, feed }))) : h('p', { className: 'news-settings-note' }, t('panel.noFeeds')),
+          adding ? h('div', { className: 'news-settings-add' }, h(FeedForm, { onDone: () => setAdding(false) })) : null,
+          h('div', { className: 'news-settings-actions' },
+            adding ? null : h('button', { type: 'button', className: 'news-button primary', onClick: () => setAdding(true) }, t('panel.addFeed')),
+            h('button', { type: 'button', className: 'news-button', onClick: () => void store.refresh(true) }, t('panel.refresh'))))),
       h(Section, { title: t('settings.rules.title') },
         h('div', { className: 'news-settings-help' },
           h('p', { style: { margin: 0 } }, t('settings.rules.intro')),
