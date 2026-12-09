@@ -187,11 +187,6 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
   type Draft = Pick<Feed, 'name' | 'url' | 'group' | 'parser'>
   type Check = { state: 'idle' } | { state: 'testing' } | { state: 'ok'; result: FeedResult } | { state: 'error'; message: string }
 
-  /**
-   * A feed's address, name, group and parsing rules, with Test (reads it once and shows what was found) and Save.
-   * `feed` edits an existing feed; without it the form adds one. The rules are checked while they are typed.
-   */
-  /** `group` presets a new feed's folder; `full` (the Sources editor) previews more read articles with their date, category and picture. */
   const RAW_LINES = 5000
   const sizeOf = (length: number) => length < 1024 ? `${length} B` : length < 1024 * 1024 ? `${Math.round(length / 1024)} KB` : `${(length / 1024 / 1024).toFixed(1)} MB`
 
@@ -237,6 +232,12 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
     const duplicate = !feed && store.feeds().some(entry => entry.url === url)
     const change = (key: keyof Draft) => (event: Event) => { const value = (event.target as HTMLInputElement).value; setDraft(current => ({ ...current, [key]: value })); setCheck({ state: 'idle' }) }
 
+  /**
+   * A feed's address, name, group and parsing rules, with Test (reads it once and shows what was found) and Save.
+   * `feed` edits an existing feed; without it the form adds one. The rules are checked while they are typed.
+   *
+   * `group` presets a new feed's folder; `full` (the Sources editor) previews more read articles with their date, category and picture.
+   */
     const test = async (): Promise<FeedResult | null> => {
       if (!urlValid || rules) return null
       setCheck({ state: 'testing' })

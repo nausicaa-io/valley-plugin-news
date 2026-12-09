@@ -9,6 +9,7 @@ const MAX_IMAGE_BYTES = 1_500_000
 const MAX_IMAGE_CACHE = 16 * 1024 * 1024
 const MAX_PARALLEL = 4
 const MAX_RAW_CHARS = 400_000
+const FEED_ACCEPT = 'application/rss+xml, application/atom+xml, application/feed+json, application/json, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5'
 const IMAGE_TYPES = /^image\/(png|jpe?g|gif|webp|avif|svg\+xml)$/i
 
 /** Bytes from base64. */
@@ -88,7 +89,7 @@ export function register(api: PluginBackendApi): () => Promise<void> {
 
   const load = async (url: string, parser: string): Promise<FeedAnswer> => {
     const rules = readRules(parser)
-    const { body, contentType } = await get(url, 'application/rss+xml, application/atom+xml, application/feed+json, application/json, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5', MAX_FEED_BYTES)
+    const { body, contentType } = await get(url, FEED_ACCEPT, MAX_FEED_BYTES)
     return { ...readFeed(decodeBody(body, contentType), contentType, rules, url), fetchedAt: Date.now() }
   }
 
@@ -111,7 +112,7 @@ export function register(api: PluginBackendApi): () => Promise<void> {
   /** `raw`: the feed's answer as text, read anew each time (the editor asks once per feed or test). */
   const raw = async (request: unknown): Promise<RawAnswer> => {
     const url = urlOf(input(request).url)
-    const { body, contentType } = await get(url, 'application/rss+xml, application/atom+xml, application/feed+json, application/json, application/xml;q=0.9, text/xml;q=0.9, */*;q=0.5', MAX_FEED_BYTES)
+    const { body, contentType } = await get(url, FEED_ACCEPT, MAX_FEED_BYTES)
     const text = decodeBody(body, contentType)
     return { body: text.slice(0, MAX_RAW_CHARS), contentType, length: text.length }
   }

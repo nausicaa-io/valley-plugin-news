@@ -55,7 +55,9 @@ export interface ParserRules {
 
 export const DEFAULT_LIMIT = 50
 export const MAX_LIMIT = 200
-const RULE_KEYS = new Set<string>(['format', 'items', 'linkBase', 'ignoreCategories', 'limit', ...FIELDS])
+/** Every rule key, in the order the Settings help and the rules reference explain them. */
+export const RULE_ORDER = ['format', 'items', 'title', 'link', 'date', 'summary', 'image', 'author', 'category', 'id', 'linkBase', 'ignoreCategories', 'limit'] as const
+const RULE_KEYS = new Set<string>(RULE_ORDER)
 
 /** A feed's identifier: lowercase letters, digits and dashes, unique among the feeds. */
 export function feedId(name: string, taken: Iterable<string>): string {

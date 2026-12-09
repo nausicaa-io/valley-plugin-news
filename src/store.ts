@@ -42,7 +42,6 @@ export interface NewsStore {
   add(feed: Omit<Feed, 'id'>): Promise<Feed>
   update(id: string, patch: Partial<Omit<Feed, 'id'>>): Promise<void>
   remove(id: string): Promise<void>
-  /** Adds the default feeds that are missing (by URL); returns how many. */
   /** Every folder in its order: the saved `folders` (kept when empty) and then the groups of feeds that are not in it. */
   folders(): string[]
   addFolder(name: string): Promise<void>
@@ -51,7 +50,6 @@ export interface NewsStore {
   /** Removes a folder; its feeds stay, ungrouped. */
   removeFolder(name: string): Promise<void>
   saveFolders(folders: string[]): Promise<void>
-  /** Replaces every feed and folder at once (the Sources editor's JSON) and reads the feeds again. */
   /** The page's Sources editor: open on a feed, a new feed or nothing (`null`: closed). Shared so the sidebar can open it. */
   sources(): SourcesState | null
   openSources(next: SourcesState | null): void

@@ -4,6 +4,7 @@
  * with an example each, and a whole set of rules to copy.
  */
 import { METADATA_PANEL_SEGMENT_V1, type ValleyPluginApi } from '@valley/plugin-sdk'
+import { RULE_ORDER } from './feeds'
 import { prettyRaw } from './raw'
 import { newsStore } from './store'
 import { createNewsViews, iconSrc, RULES_EXAMPLE, type NewsContext } from './views'
@@ -24,7 +25,6 @@ export const REFERENCE_CSS = `
 
 export const RULES_SEGMENT = 'news.rules'
 
-const KEYS = ['format', 'items', 'title', 'link', 'date', 'summary', 'image', 'author', 'category', 'id', 'linkBase', 'ignoreCategories', 'limit']
 const PATHS: [string, string][] = [
   ['channel.item', 'reference.step'],
   ['media[0]', 'reference.index'],
@@ -47,7 +47,7 @@ export function registerNewsReference(api: ValleyPluginApi, context: NewsContext
       h('h2', null, t('settings.rules.title')),
       h('p', null, t('settings.rules.intro')),
       h('h3', null, t('reference.keys')),
-      h('ul', { className: 'news-reference-list' }, KEYS.map(key => h('li', { key }, h('code', null, key), h('span', null, t(`rules.${key}`))))),
+      h('ul', { className: 'news-reference-list' }, RULE_ORDER.map(key => h('li', { key }, h('code', null, key), h('span', null, t(`rules.${key}`))))),
       h('h3', null, t('reference.paths')),
       h('p', { className: 'news-form-note' }, t('reference.pathsIntro')),
       h('ul', { className: 'news-reference-list' }, PATHS.map(([path, key]) => h('li', { key: path }, h('code', null, path), h('span', null, t(key))))),

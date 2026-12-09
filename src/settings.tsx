@@ -4,7 +4,7 @@
  * summaries and the refresh interval.
  */
 import type { ValleyPluginApi } from '@valley/plugin-sdk'
-import { hostOf, type Feed } from './feeds'
+import { hostOf, RULE_ORDER, type Feed } from './feeds'
 import { useNews } from './store'
 import { createNewsViews, type NewsContext } from './views'
 
@@ -35,7 +35,6 @@ export const SETTINGS_CSS = `
 `
 
 const REFRESH = [5, 10, 15, 30, 60, 180, 720]
-const RULE_HELP = ['format', 'items', 'title', 'link', 'date', 'summary', 'image', 'author', 'category', 'id', 'linkBase', 'ignoreCategories', 'limit']
 
 export function registerNewsSettings(api: ValleyPluginApi, context: NewsContext): void {
   const React = api.React
@@ -99,7 +98,7 @@ export function registerNewsSettings(api: ValleyPluginApi, context: NewsContext)
       h(Section, { title: t('settings.rules.title') },
         h('div', { className: 'news-settings-help' },
           h('p', { style: { margin: 0 } }, t('settings.rules.intro')),
-          h('dl', null, ...RULE_HELP.flatMap(key => [h('dt', { key: `${key}-t` }, key), h('dd', { key: `${key}-d` }, t(`rules.${key}`))])),
+          h('dl', null, ...RULE_ORDER.flatMap(key => [h('dt', { key: `${key}-t` }, key), h('dd', { key: `${key}-d` }, t(`rules.${key}`))])),
           h('p', { style: { margin: '10px 0 0' } }, t('settings.rules.paths')))))
   }
 
