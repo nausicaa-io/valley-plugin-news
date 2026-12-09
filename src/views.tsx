@@ -83,11 +83,12 @@ export const VIEWS_CSS = `
 .news-form-rules-head { display: flex; align-items: center; gap: 6px; min-height: 22px; color: var(--text-secondary); font-size: var(--smaller-font-size); }
 .news-form-rules-head > span { flex: 1; min-width: 0; }
 .news-form-rules-head .panel-tool-btn { width: 22px; height: 22px; }
-.news-raw { display: flex; flex-direction: column; min-width: 0; }
-.news-raw-head { position: sticky; top: calc(2 * var(--app-bar-height, 38px)); z-index: 1; display: flex; align-items: center; gap: 8px; height: var(--app-bar-height, 38px); box-sizing: border-box; padding: 0 24px; border-bottom: 1px solid var(--border-light); background: var(--background-color, var(--surface-color)); }
+.news-raw { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.news-raw-head { display: flex; flex: none; align-items: center; gap: 8px; height: var(--app-bar-height, 38px); box-sizing: border-box; padding: 0 24px; border-bottom: 1px solid var(--border-light); background: var(--background-color, var(--surface-color)); }
 .news-raw-head h3 { margin: 0; color: var(--title-color); font-size: var(--smaller-font-size); font-weight: 600; }
 .news-raw-head .news-raw-meta { flex: 1; min-width: 0; overflow: hidden; color: var(--text-secondary); font-size: var(--smaller-font-size); text-overflow: ellipsis; white-space: nowrap; }
-.news-raw > .news-form-note { padding: 0 24px; }
+.news-raw-body { flex: 1; min-height: 0; overflow-y: auto; }
+.news-raw-body > .news-form-note { padding: 0 24px; }
 .news-raw-code { margin: 0; padding: 10px 0 24px; overflow-x: auto; color: var(--text-color); font-family: var(--font-monospace, ui-monospace, monospace); font-size: var(--smaller-font-size); line-height: 1.55; tab-size: 2; counter-reset: news-line; }
 .news-raw-code > div { display: block; min-width: max-content; padding: 0 14px 0 0; white-space: pre; }
 .news-raw-code > div::before { counter-increment: news-line; content: counter(news-line); display: inline-block; width: 4ch; margin-right: 14px; padding-right: 8px; color: var(--text-faint, var(--text-secondary)); opacity: 0.6; text-align: right; user-select: none; }
@@ -214,12 +215,12 @@ export function createNewsViews(api: ValleyPluginApi, { t }: NewsContext) {
         h('h3', null, t('raw.title')),
         h('span', { className: 'news-raw-meta' }, raw.status === 'ok' ? [raw.kind.toUpperCase(), sizeOf(raw.length), t('raw.lines').replace('{count}', String(raw.lines.length))].join(' · ') : ''),
         raw.status === 'ok' ? h('button', { type: 'button', className: 'panel-tool-btn', title: t('raw.copy'), 'aria-label': t('raw.copy'), onClick: () => void api.ui.writeClipboardText(rawText(raw.lines)).catch(() => {}) }, h(Icon, { name: 'copy', size: 14 })) : null),
-      raw.status === 'loading' ? h('p', { className: 'news-form-note', role: 'status' }, t('form.testing'))
+      h('div', { className: 'news-raw-body' }, raw.status === 'loading' ? h('p', { className: 'news-form-note', role: 'status' }, t('form.testing'))
         : raw.status === 'error' ? h('p', { className: 'news-form-note error', role: 'alert' }, raw.message)
           : h(React.Fragment, null,
             h('pre', { className: 'news-raw-code' }, lines.map((line, index) => h('div', { key: index }, line.length ? line.map((token, at) => token.kind === 'text' ? token.text : h('span', { key: at, className: token.kind }, token.text)) : ' '))),
             raw.lines.length > lines.length ? h('div', { className: 'news-form-actions' }, h('button', { type: 'button', className: 'news-button', onClick: () => setAll(true) }, t('raw.more').replace('{count}', String(raw.lines.length)))) : null,
-            raw.cut ? h('p', { className: 'news-form-note' }, t('raw.cut').replace('{value}', sizeOf(400_000))) : null))
+            raw.cut ? h('p', { className: 'news-form-note' }, t('raw.cut').replace('{value}', sizeOf(400_000))) : null)))
   }
 
   function FeedForm({ feed, onDone, compact = false, group = '', full = false, onReference }: { feed?: Feed; onDone: (id?: string) => void; compact?: boolean; group?: string; full?: boolean; onReference?: () => void }): Node {

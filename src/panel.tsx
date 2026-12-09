@@ -20,15 +20,14 @@ export const PANEL_CSS = `
 .news-panel { display: flex; flex-direction: column; height: 100%; min-height: 0; overflow: hidden; }
 .news-panel-actions { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .news-panel-body { position: relative; display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
-/* The search bar: 37px + a 1px line, pinned to the top of the scroller once the Feeds section has scrolled away. */
-.news-panel-search { position: sticky; top: var(--app-bar-height, 38px); z-index: 2; flex: none; box-sizing: border-box; height: var(--app-bar-height, 38px); border-bottom: 1px solid var(--border-light); background: var(--container-color, var(--background-color)); }
-.news-panel-search.top { top: 0; z-index: 3; }
+/* The bars sit above the scroller, so its scrollbar starts under them. */
+.news-panel-search { flex: none; box-sizing: border-box; height: var(--app-bar-height, 38px); border-bottom: 1px solid var(--border-light); background: var(--container-color, var(--background-color)); }
 .news-panel-search .search-field { flex: 1 1 auto; width: auto; }
 .news-panel-search .search-field-icon { display: flex; color: var(--search-field-placeholder, var(--text-secondary)); }
 .news-panel-search .search-field-action { display: grid; place-items: center; flex: none; width: 18px; height: 18px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--text-secondary); cursor: pointer; }
 .news-panel-search .search-field-action:hover { background: var(--hover-bg); color: var(--text-color); }
 .news-feeds { flex: none; padding: 6px; }
-.news-panel-info { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 4px; flex: none; box-sizing: border-box; height: var(--app-bar-height, 38px); padding: 0 8px 0 6px; border-bottom: 1px solid var(--border-light); background: var(--container-color, var(--background-color)); color: var(--text-secondary); font-size: var(--small-font-size); }
+.news-panel-info { display: flex; align-items: center; gap: 4px; flex: none; box-sizing: border-box; height: var(--app-bar-height, 38px); padding: 0 8px 0 6px; border-bottom: 1px solid var(--border-light); background: var(--container-color, var(--background-color)); color: var(--text-secondary); font-size: var(--small-font-size); }
 .news-panel-place { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; height: 28px; padding: 0 6px; border: 0; border-radius: 6px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .news-panel-place:hover { background: var(--hover-bg); }
 .news-panel-place > .news-icon { flex: none; }
@@ -379,10 +378,9 @@ export function registerNewsPanel(api: ValleyPluginApi, context: NewsContext): v
             onClick: (event: MouseEvent) => openNewsPage(api, t, api.ui.hasModKey(event)),
             onAuxClick: (event: MouseEvent) => { if (event.button === 1) { event.preventDefault(); openNewsPage(api, t, true) } }
           }))),
-      h('div', { className: 'news-panel-body' },
-        open
-          ? h(React.Fragment, null,
-            h('div', { className: 'search-field-row news-panel-search top' },
+      open
+        ? h(React.Fragment, null,
+            h('div', { className: 'search-field-row news-panel-search' },
               h('label', { className: 'search-field' },
                 h('span', { className: 'search-field-icon', 'aria-hidden': true }, h(Icon, { name: 'search', size: 14 })),
                 h('input', {
@@ -396,8 +394,8 @@ export function registerNewsPanel(api: ValleyPluginApi, context: NewsContext): v
                 type: 'button', className: `panel-tool-btn news-sources-toggle${editing ? ' active' : ''}`, title: t('panel.editSources'), 'aria-label': t('panel.editSources'), 'aria-pressed': editing,
                 onClick: () => { if (editing) store.openSources(null); else { store.openSources({ feed: '', group: '' }); openNewsPage(api, t, false) } }
               }, h(Icon, { name: 'settings', size: 14 }))),
-            h(FeedsSection, { feeds, selection, query: feedQuery, editing, onPicked: () => showFeeds(false) }))
-          : h(React.Fragment, null,
+            h('div', { className: 'news-panel-body' }, h(FeedsSection, { feeds, selection, query: feedQuery, editing, onPicked: () => showFeeds(false) })))
+        : h(React.Fragment, null,
             h('div', { className: 'news-panel-info' },
               h('button', { type: 'button', className: 'news-panel-place', 'aria-haspopup': 'true', onClick: () => showFeeds(true) },
                 h(Icon, { name: selection.length ? (selection.some(key => key.startsWith('group:')) ? 'folder' : 'rss') : 'home', size: 13 }),
@@ -416,7 +414,7 @@ export function registerNewsPanel(api: ValleyPluginApi, context: NewsContext): v
                 }),
                 query ? h('button', { type: 'button', className: 'search-field-action', title: t('panel.clear'), 'aria-label': t('panel.clear'), onClick: () => { setQuery(''); inputRef.current?.focus() } }, h(Icon, { name: 'close', size: 12 })) : null),
               h('button', { type: 'button', className: `panel-tool-btn news-tags-toggle${tagsOpen ? ' active' : ''}${tags.length ? ' filtering' : ''}`, title: t('panel.tags'), 'aria-label': t('panel.tags'), 'aria-pressed': tagsOpen, onClick: () => showTags(!tagsOpen) }, h(Icon, { name: 'tag', size: 14 }))),
-            tagsOpen ? tagList() : h('div', { className: 'news-list', role: 'list', 'aria-label': t('panel.articles') }, body()))))
+            h('div', { className: 'news-panel-body' }, tagsOpen ? tagList() : h('div', { className: 'news-list', role: 'list', 'aria-label': t('panel.articles') }, body()))))
   }
 
   api.registerView('news.panel', Panel)

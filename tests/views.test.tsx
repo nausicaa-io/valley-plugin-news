@@ -81,14 +81,19 @@ describe('sidebar', () => {
     const { show, settings } = harness()
     show('news.panel')
     await settle()
-    const body = document.querySelector('.news-panel-body')!
-    expect([...body.children].map(child => child.className)).toEqual(['news-panel-info', 'search-field-row news-panel-search', 'news-list'])
+    // The bars stand above the scroller, so its scrollbar starts under them.
+    const panel = document.querySelector('.news-panel')!
+    const layout = () => [...panel.children].map(child => child.className)
+    expect(layout()).toEqual(['panel-header', 'news-panel-info', 'search-field-row news-panel-search', 'news-panel-body'])
+    expect([...document.querySelector('.news-panel-body')!.children].map(child => child.className)).toEqual(['news-list'])
     const actions = [...document.querySelectorAll('.news-panel-actions > button')]
     expect(actions.map(button => button.getAttribute('aria-label'))).toEqual(['Refresh', 'Feeds', 'Open News'])
     expect(actions[1].classList.contains('panel-tool-btn')).toBe(true)
     fireEvent.click(actions[1])
     await settle()
-    expect([...body.children].map(child => child.className)).toEqual(['search-field-row news-panel-search top', 'news-feeds'])
+    expect(layout()).toEqual(['panel-header', 'search-field-row news-panel-search', 'news-panel-body'])
+    const body = document.querySelector('.news-panel-body')!
+    expect([...body.children].map(child => child.className)).toEqual(['news-feeds'])
     expect(actions[1].getAttribute('aria-pressed')).toBe('true')
     expect(settings.feedsFolded).toBe(false)
     expect(document.querySelector('.news-feeds-head, .news-feeds-title')).toBeNull()
@@ -357,6 +362,7 @@ describe('page and settings', () => {
     expect([...bars[0].querySelectorAll('button')].map(button => button.getAttribute('aria-label'))).toEqual(['Raw data', "Refresh feed", "Remove"])
     expect(bars[1].textContent).toContain('https://www.nzz.ch/recent.rss')
     expect(page.container.querySelector('.news-raw')).toBeNull()
+    expect([...page.container.querySelector('.news-sources-page')!.children].map(child => child.className)).toEqual(['news-sources-head', 'news-sources-body'])
     fireEvent.click(screen.getByRole('button', { name: 'Raw data' }))
     await settle()
     expect(page.container.querySelector('.news-form')).toBeNull()
@@ -364,6 +370,7 @@ describe('page and settings', () => {
     const raw = page.container.querySelector('.news-raw')!
     expect(raw.querySelector('.news-raw-head h3')!.textContent).toBe('Raw data')
     expect(raw.querySelector('.news-raw-meta')!.textContent).toBe('XML · 120 B · 9 lines')
+    expect([...raw.children].map(child => child.className)).toEqual(['news-raw-head', 'news-raw-body'])
     expect([...raw.querySelectorAll('.news-raw-code > div')].map(line => line.textContent)[4]).toBe('      <title>Zürich & Bern</title>')
     expect(raw.querySelector('.news-raw-code .tag')!.textContent).toBe('rss')
     fireEvent.click(screen.getByLabelText('Copy'))

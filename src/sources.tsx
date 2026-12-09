@@ -1,7 +1,7 @@
 /**
  * The News page's Sources editor, shown while the sidebar's Feeds view edits its sources (its settings button, or a
  * folder's or feed's menu): the sidebar lists the folders and feeds, the page edits the one chosen there. A feed has
- * two 38px bars fixed on top, like the sidebar's (its name with raw data, refresh, remove and switch; its address and state), then
+ * two 38px bars above its scroller, like the sidebar's (its name with raw data, refresh, remove and switch; its address and state), then
  * the feed form, whose test previews the read articles. The bar's Raw data button swaps the form for a third bar (Raw data,
  * format, size, lines, copy) and under it the feed's answer as it came, indented and tinted, edge to edge.
  */
@@ -12,8 +12,9 @@ import { RULES_SEGMENT } from './reference'
 import { createNewsViews, type NewsContext } from './views'
 
 export const SOURCES_CSS = `
-.news-sources-page { display: flex; flex-direction: column; min-height: 100%; }
-.news-sources-head { position: sticky; top: 0; z-index: 2; background: var(--background-color, var(--surface-color)); }
+.news-sources-page { display: flex; flex-direction: column; height: 100%; }
+.news-sources-head { flex: none; background: var(--background-color, var(--surface-color)); }
+.news-sources-body { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow-y: auto; }
 .news-sources-bar { display: flex; align-items: center; gap: 10px; height: var(--app-bar-height, 38px); box-sizing: border-box; padding: 0 24px; border-bottom: 1px solid var(--border-light); }
 .news-sources-bar.sub { color: var(--text-secondary); font-size: var(--smaller-font-size); }
 .news-sources-tools .panel-tool-btn.active { background: var(--hover-bg); color: var(--title-color); }
@@ -71,10 +72,10 @@ export function createSources(api: ValleyPluginApi, context: NewsContext) {
         h('div', { className: 'news-sources-bar sub' },
           h('span', { className: 'news-sources-url', title: feed.url }, feed.url),
           h('p', { className: `news-sources-state ${kind}`, role: 'status' }, line))),
-      raw
+      h('div', { className: 'news-sources-body' }, raw
         ? h(RawPreview, { key: `${feed.url}:${version}`, url: feed.url })
         : h('div', { className: 'news-sources' },
-          h(FeedForm, { key: `${feed.id}:${version}`, feed, full: true, onReference, onDone: () => setVersion(value => value + 1) })))
+          h(FeedForm, { key: `${feed.id}:${version}`, feed, full: true, onReference, onDone: () => setVersion(value => value + 1) }))))
   }
 
   /** What the page shows while the sidebar edits: the chosen feed, a new feed or a hint. */
@@ -86,8 +87,8 @@ export function createSources(api: ValleyPluginApi, context: NewsContext) {
     if (sources.feed === 'new') return h('div', { className: 'news-sources-page', role: 'region', 'aria-label': t('form.addTitle') },
       h('div', { className: 'news-sources-head' },
         h('div', { className: 'news-sources-bar title' }, h('h2', null, sources.group ? t('sources.addTo').replace('{value}', sources.group) : t('panel.addFeed')))),
-      h('div', { className: 'news-sources' },
-        h(FeedForm, { key: `new:${sources.group}`, group: sources.group, full: true, onReference: reference, onDone: (id?: string) => store.openSources({ ...sources, feed: id ?? '' }) })))
+      h('div', { className: 'news-sources-body' }, h('div', { className: 'news-sources' },
+        h(FeedForm, { key: `new:${sources.group}`, group: sources.group, full: true, onReference: reference, onDone: (id?: string) => store.openSources({ ...sources, feed: id ?? '' }) }))))
     if (feed) return h(FeedEditor, { key: feed.id, store, feed, onReference: reference })
     return h('div', { className: 'news-sources-page' },
       h('div', { className: 'news-sources-empty' },
