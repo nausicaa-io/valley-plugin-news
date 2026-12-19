@@ -64,7 +64,7 @@ export const VIEWS_CSS = `
 .news-button { height: var(--search-field-height, 26px); padding: 0 10px; border: 1px solid var(--border-color, var(--border-light)); border-radius: var(--shell-control-radius, 6px); background: transparent; color: var(--text-color); font: inherit; font-size: var(--small-font-size); cursor: pointer; white-space: nowrap; }
 .news-button:hover:not(:disabled) { background: var(--hover-bg); }
 .news-button:disabled { opacity: 0.5; cursor: default; }
-.news-button.primary { border-color: var(--accent-color); background: var(--accent-color); color: #fff; }
+.news-button.primary { border-color: var(--accent-color); background: var(--accent-color); color: var(--accent-button-text, #fff); }
 .news-button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-color) 88%, #000); }
 .news-form-note { margin: 0; color: var(--text-secondary); font-size: var(--smaller-font-size); line-height: 1.4; overflow-wrap: anywhere; }
 .news-form-note.error { color: var(--tint-red-text, #d33); }
