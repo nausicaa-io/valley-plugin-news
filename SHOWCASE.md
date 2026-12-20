@@ -1,5 +1,7 @@
 # News
 
+## The news you follow, in Valley
+
 Read the headlines of the RSS, Atom and JSON feeds you choose in Valley's sidebar and on a front page, sorted into folders and filtered by tags.
 
 ![News front page with a large lead story, a grid of headlines with pictures, and the latest articles with summaries in the sidebar](gallery/dark/front-page.png)
